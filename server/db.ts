@@ -1,29 +1,39 @@
 import "dotenv/config";
-import pg from "pg";
+import { MongoClient, type Collection, type Db } from "mongodb";
 
-const { Pool } = pg;
-const connectionString = process.env.DATABASE_URL;
-
+const connectionString = process.env.MONGODB_URI;
 if (!connectionString) {
-  throw new Error("DATABASE_URL is required to start the API.");
+  throw new Error("MONGODB_URI is required to start the API.");
 }
 
-export const pool = new Pool({ connectionString });
+const client = new MongoClient(connectionString);
+let database: Db | undefined;
 
-export async function initializeDatabase() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS quote_requests (
-      id BIGSERIAL PRIMARY KEY,
-      full_name VARCHAR(100) NOT NULL,
-      phone VARCHAR(30) NOT NULL,
-      area VARCHAR(100) NOT NULL,
-      service VARCHAR(100) NOT NULL,
-      details TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
-  `);
-  await pool.query(`
-    CREATE INDEX IF NOT EXISTS quote_requests_created_at_idx
-    ON quote_requests (created_at DESC)
-  `);
+export interface QuoteRequest {
+  fullName: string;
+  phone: string;
+  area: string;
+  service: string;
+  details: string;
+  createdAt: Date;
+}
+
+export async function initializeDatabase(): Promise<void> {
+  await client.connect();
+  database = client.db(process.env.MONGODB_DB_NAME || undefined);
+  await database.collection<QuoteRequest>("quote_requests").createIndex({ createdAt: -1 });
+}
+
+export function quoteRequests(): Collection<QuoteRequest> {
+  if (!database) throw new Error("MongoDB is not connected.");
+  return database.collection<QuoteRequest>("quote_requests");
+}
+
+export async function pingDatabase(): Promise<void> {
+  if (!database) throw new Error("MongoDB is not connected.");
+  await database.command({ ping: 1 });
+}
+
+export async function closeDatabase(): Promise<void> {
+  await client.close();
 }

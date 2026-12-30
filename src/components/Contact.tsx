@@ -53,6 +53,17 @@ export default function Contact() {
       return;
     }
 
+    const whatsappMessage = [
+      "Bonjour NGK ELECTRICITY, je souhaite un devis.",
+      `Nom : ${requestBody.fullName}`,
+      `Téléphone : ${requestBody.phone}`,
+      `Zone : ${requestBody.area}`,
+      `Service : ${requestBody.service}`,
+      `Détails : ${requestBody.details}`,
+    ].join("\n");
+    const nextWhatsappUrl = `https://wa.me/2290194350827?text=${encodeURIComponent(whatsappMessage)}`;
+    window.open(nextWhatsappUrl, "_blank", "noopener,noreferrer");
+
     setSubmitted(true);
     setIsSubmitting(false);
     form.reset();
